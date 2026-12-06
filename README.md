@@ -55,6 +55,8 @@ python3 -m venv .venv-limo
 
 在瀏覽器開啟 `http://127.0.0.1:8765/`，先點一個房間試走。地圖和車輛運動由瀏覽器模擬，可單獨使用。要接 NX、啟用語音辨識或從手機錄音，再依手冊設定 ROS 2、模型與 HTTPS。 [部署手冊](docs/DEPLOYMENT.md)
 
+本分支也收錄 [Orin NX 的 ROS 2 規劃端與部署方法](orin-nx/README.md)。
+
 ## 專案怎麼接在一起
 
 | 畫面操作 | 系統處理 |
