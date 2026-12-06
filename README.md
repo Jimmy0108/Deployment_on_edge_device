@@ -4,7 +4,7 @@
 
 [下載 NX v0.1.0](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) · [Jazzy 部署與驗證](orin-nx/README.md) · [回 repo 總覽](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/main#readme)
 
-## 這次從 NX 整理了什麼
+## NX 整理內容
 
 | 內容 | 結果 |
 |---|---|
