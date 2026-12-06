@@ -1,0 +1,49 @@
+{
+  "text": "我要先去藥局，再去檢驗中心",
+  "trials": [
+    {
+      "http": 200,
+      "api_round_trip_ms": 549.4,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "5092f389",
+      "ros_round_trip_ms": 545.3,
+      "cached": false
+    },
+    {
+      "http": 200,
+      "api_round_trip_ms": 751.7,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "52345fb3",
+      "ros_round_trip_ms": 747.9,
+      "cached": false
+    },
+    {
+      "http": 200,
+      "api_round_trip_ms": 818.5,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "af93f9ab",
+      "ros_round_trip_ms": 816.8,
+      "cached": false
+    },
+    {
+      "http": 200,
+      "api_round_trip_ms": 2.4,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "af93f9ab",
+      "ros_round_trip_ms": 816.8,
+      "cached": true
+    }
+  ]
+}

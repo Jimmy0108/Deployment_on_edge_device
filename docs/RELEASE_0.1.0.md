@@ -19,3 +19,16 @@
 安裝 wheel 後執行 `python -m unittest discover -s tests`。使用 Node.js 24 執行 `node --test tests/*.test.mjs`。瀏覽器回歸以 Chrome DevTools Protocol 執行，將套件伺服器開在 8877、Chrome 用 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9223 啟動，執行 `node tests/kws-browser-capture.mjs /path/to/evidence`。
 
 [瀏覽器測試截圖](evidence/v0.1.0) 包含喚醒、等待確認、確認後模擬導航、投影畫面取消、保留新表單及 NX 逾時。
+
+## NX 實機文字規劃
+
+T35 使用 Ubuntu 22.04 與 ROS 2 Humble，從乾淨環境安裝 wheel 後向同一區網的 NX 規劃端取得三次即時回覆。T35 設定 ROS_LOCALHOST_ONLY=0，依照現場預設 domain 以 std_msgs/msg/String 使用 /ornith/nav/request 和 /ornith/nav/response。輸入「我要先去藥局，再去檢驗中心」，三次皆回傳「藥局 → 檢驗中心」。
+
+| 試次 | 本機 HTTP API 往返 | ROS 2 發送到收到回覆 |
+|---|---:|---:|
+| 1 | 549.4 ms | 545.3 ms |
+| 2 | 751.7 ms | 747.9 ms |
+| 3 | 818.5 ms | 816.8 ms |
+| 沿用第 3 次回覆 | 2.4 ms | 本次沿用快取 |
+
+HTTP API 往返從本機送出 HTTP 請求到完整讀取 JSON，涵蓋 ROS 2 往返，不含瀏覽器路線渲染。快取回覆沿用第 3 次的 request ID 與原始 ROS 2 計時。此基準只有三次即時樣本。Humble 診斷工具發現 topic 時曾輸出 DDS 解碼警告，文字請求實測均成功。 [原始測量資料](evidence/v0.1.0/nx-round-trip.json)
