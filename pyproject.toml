@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limo-t35"
+version = "0.1.0"
+description = "LIMO cockpit simulator with ROS 2 text planning and optional speech"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+limo-t35 = "limo_t35.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+limo_t35 = ["site/*.html", "site/*.css", "site/*.js", "site/assets/*", "config/*.txt", "THIRD_PARTY_LICENSES.txt"]

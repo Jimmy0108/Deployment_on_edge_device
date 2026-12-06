@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv*/
+.codegraph/
+.env
+.env.*
+*.key
+*.pem
+*.cer
+*.onnx
+*.bin
+models/

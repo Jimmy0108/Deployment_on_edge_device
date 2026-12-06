@@ -1,0 +1,33 @@
+name: Publish LIMO T35
+
+on:
+  push:
+    tags:
+      - 'limo-t35-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build and verify wheel
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/limo-build"
+          "$RUNNER_TEMP/limo-build/bin/python" -m pip install build
+          "$RUNNER_TEMP/limo-build/bin/python" -m build --wheel
+          python3 -m venv "$RUNNER_TEMP/limo-verify"
+          "$RUNNER_TEMP/limo-verify/bin/python" -m pip install --no-index dist/*.whl
+          version=$("$RUNNER_TEMP/limo-verify/bin/python" -c 'from importlib.metadata import version; print(version("limo-t35"))')
+          test "$GITHUB_REF_NAME" = "limo-t35-v$version"
+          (cd "$RUNNER_TEMP" && "$RUNNER_TEMP/limo-verify/bin/limo-t35" --check)
+          (cd dist && sha256sum *.whl > SHA256SUMS)
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.whl dist/SHA256SUMS \
+            --verify-tag --title "LIMO T35 ${GITHUB_REF_NAME#limo-t35-}" --generate-notes
