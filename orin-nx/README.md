@@ -10,10 +10,11 @@ T35 瀏覽器 → T35 Python HTTP → /ornith/nav/request
 
 ## 在 NX 部署
 
+先從 [GitHub Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) 取得 NX 專用壓縮檔及 SHA256SUMS。請執行 `sha256sum -c SHA256SUMS` 後再解壓，進入解壓目錄下的 `ros2_ws`。若從 Git 分支建置，工作區位於 `orin-nx/ros2_ws`。
+
 已驗證裝置為 Jetson Orin NX aarch64、Ubuntu 24.04.5、Python 3.12、ROS 2 Jazzy。先準備能提供 llama.cpp `POST /completion` 串流回覆的本機模型服務。現場運行的是 Gemma 4 12B 導航 LoRA v7 Q4_K_M，搭配 Gemma 4 12B INT4 的 MTP draft。模型權重和 llama.cpp 編譯產物由部署機提供。若只有 T35 需要 ROS 2，模型 HTTP 的監聽位址可用 `127.0.0.1:8080`。 [模型實驗與調參](https://github.com/Jimmy0108/LLM_speed-up/tree/main/06_Gemma4%E6%A5%B5%E8%87%B4%E5%8C%96_20261127)
 
 ```bash
-cd orin-nx/ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --packages-select ornith_nav_ros2
 source install/setup.bash
@@ -38,4 +39,4 @@ ros2 run ornith_nav_ros2 nav_node
 
 - NX 的 Jazzy 重新建置封裝，在獨立 ROS domain 及本機模型替身上驗證純文字與帶 ID 的 `query`。兩種請求都回傳兩站，指定 ID 原樣回傳。
 - T35 現行 HTTP API 透過真實 NX 無快取取得 HTTP 200，回覆依序為「藥局、檢驗中心」。本次 API 往返 **665.2 ms**，其中 ROS 2 往返 **662.8 ms**。這是一筆驗證樣本。
-- 此分支保存運行版 ROS 套件的原始碼與可重建結構。[T35 使用手冊](../README.md) · [原套件終端說明](ros2_ws/src/ornith_nav_ros2/TERMINAL.md)
+- 此分支保存運行版 ROS 套件的原始碼與可重建結構。[T35 使用手冊](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/main#readme) · [原套件終端說明](ros2_ws/src/ornith_nav_ros2/TERMINAL.md)

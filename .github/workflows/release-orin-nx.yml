@@ -1,0 +1,36 @@
+name: Publish LIMO Orin NX
+
+on:
+  push:
+    tags:
+      - 'limo-orin_nx-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Archive and verify the ROS 2 source package
+        shell: bash
+        run: |
+          package=orin-nx/ros2_ws/src/ornith_nav_ros2
+          version=$(python3 -c 'import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.argv[1]).findtext("version"))' "$package/package.xml")
+          test "$GITHUB_REF_NAME" = "limo-orin_nx-v$version"
+          mkdir -p dist "$RUNNER_TEMP/nx-source"
+          archive="$GITHUB_REF_NAME.tar.gz"
+          git archive --format=tar --prefix="$GITHUB_REF_NAME/" "$GITHUB_SHA:orin-nx" | gzip -n > "dist/$archive"
+          tar -xzf "dist/$archive" -C "$RUNNER_TEMP/nx-source"
+          extracted="$RUNNER_TEMP/nx-source/$GITHUB_REF_NAME"
+          test -f "$extracted/ros2_ws/src/ornith_nav_ros2/package.xml"
+          python3 -m compileall -q "$extracted/ros2_ws/src"
+          (cd dist && sha256sum "$archive" > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/$GITHUB_REF_NAME.tar.gz" dist/SHA256SUMS \
+            --verify-tag --title "LIMO Orin NX ${GITHUB_REF_NAME#limo-orin_nx-}" \
+            --notes-file orin-nx/RELEASE_NOTES.md --latest=false

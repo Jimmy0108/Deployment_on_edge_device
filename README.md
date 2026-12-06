@@ -1,68 +1,33 @@
-# LIMO T35｜從一句話到一條路線
+# LIMO Orin NX｜T35 的文字規劃端
 
-你可以在地圖上點選目的地，也可以輸入「我要先去藥局，再去檢驗中心」。座艙會把 NX 回傳的順序顯示在地圖旁，等你確認後才開始模擬導航。跨樓時，畫面會先顯示電梯預估等候，到電梯口後再開始倒數。
+在 T35 輸入「我要先去藥局，再去檢驗中心」後，NX 用本機模型整理站點順序，再透過 ROS 2 回傳給座艙。這個分支保存 NX 上實際使用的整合程式與建置方式。
 
-[快速安裝](#在-ubuntu-跑起來) · [下載可安裝版本](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) · [部署 NX 與語音](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
+[下載 NX v0.1.0](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) · [Jazzy 部署與驗證](orin-nx/README.md) · [回 repo 總覽](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/main#readme)
 
-![LIMO T35 座艙首頁，左側是車況與 3D 車體，右側是樓層地圖](docs/evidence/operation/cockpit.png)
+## 這次從 NX 整理了什麼
 
-## 在畫面上怎麼操作
+| 內容 | 結果 |
+|---|---|
+| 上線套件 | `ornith_nav_ros2` 的節點、提示詞、終端機客戶端、選用 TCP／UDP 橋接和 ROS 2 封裝。 |
+| 連線驗證 | Orin NX 上以 Jazzy 建置成功。T35 實測回覆順序為 **藥局 → 檢驗中心**，本機 HTTP API 往返 **665.2 ms**，其中 ROS 2 往返 **662.8 ms**。 |
+| 研究資料 | 與 `LLM_speed-up` 比對了 1,586 筆候選檔案。值得保留的補檔包括 E4B 原始結果與摘要、`P1_none_test.json`、Ornith v6 ROS 2 整合紀錄與兩份 LoRA 資料集。從 NX 另存的 546 份實驗檔留在 T35 本機歸檔。 [研究 repo](https://github.com/Jimmy0108/LLM_speed-up) |
 
-### 1. 先選想去的地方
+## 從 GitHub Release 開始
 
-點 **文字規劃**，輸入一句話，或從輸入框下方的樓層清單點選地點。也可以點 **開始錄音**，先看辨識文字，再決定要不要修改。右圖是 390 px 窄螢幕下的畫面。
-
-<p><img src="docs/evidence/operation/text-and-voice-input.png" alt="桌面版文字規劃窗口，含文字輸入、錄音與樓層地點清單" width="68%"> <img src="docs/evidence/operation/mobile-planner.png" alt="窄螢幕下的文字規劃窗口" width="21%"></p>
-
-### 2. 看清楚順序，再開始導航
-
-按 **送出規劃**，NX 會透過 ROS 2 回傳拜訪順序。下圖是實際 NX 回覆，依序去 **藥局 → 檢驗中心**。畫面同時顯示站點和往返耗時，確認無誤後按 **確認並開始導航**。
-
-![實際 NX 回覆的兩站路線，畫面顯示順序與 ROS 2 往返時間](docs/evidence/operation/nx-route-confirmation.png)
-
-### 3. 跨樓時，留意電梯倒數
-
-也可以直接從 **B1、1F 或 2F** 地圖點房間。下圖以從 1F 前往 B1 後勤收發站為例。左圖是出發前的預估等候，右圖是模擬車到電梯口後的倒數。
-
-<p><img src="docs/evidence/operation/b1-route-preview.png" alt="選擇 B1 後勤收發站，顯示跨樓路線和預估等候時間" width="48%"> <img src="docs/evidence/operation/elevator-wait.png" alt="模擬車在 1F 電梯口等待，畫面顯示剩餘秒數" width="48%"></p>
-
-### 4. 手不方便操作時，說「小蔣」
-
-啟用語音喚醒並允許麥克風後，說「小蔣」。聽到提示後再說目的地，座艙會唸出站點順序。回答「正確」才會開始模擬導航，回答「重新輸入」可重說。下圖來自瀏覽器回歸測試，音訊及辨識回覆使用測試資料。 [語音設定](docs/VOICE_NAVIGATION.md) · [喚醒參數](docs/KWS_PARAMETERS.md)
-
-<p><img src="docs/evidence/v0.1.0/02-awake-text-input.png" alt="喚醒後開啟文字規劃，提示說出導航地點" width="48%"> <img src="docs/evidence/v0.1.0/03-route-awaits-confirmation.png" alt="兩站路線已顯示，等待使用者語音確認" width="48%"></p>
-
-<details>
-<summary>看看 Android Auto 連線畫面</summary>
-
-從底部選單開啟 **Android Auto**，可查看手機與 DHU 連線狀態。DHU 由 Android SDK 另外安裝。 [DHU 安裝說明](docs/VOICE_DHU_INSTALL_LOG.md)
-
-![座艙的 Android Auto 與 DHU 連線面板](docs/evidence/operation/android-auto.png)
-
-</details>
-
-## 在 Ubuntu 跑起來
-
-準備 Python 3.10 以上及 `python3-venv`。從 [T35 v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 下載 wheel 和 `SHA256SUMS`，再到下載目錄執行以下指令。
+在 [NX v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) 的 **Assets** 下載 `limo-orin_nx-v0.1.0.tar.gz` 和 `SHA256SUMS`。這個壓縮檔內含 NX 的 ROS 2 原始碼與部署手冊。模型、llama.cpp 執行檔及 ROS 2 Jazzy 需由部署機準備。
 
 ```bash
 sha256sum -c SHA256SUMS
-python3 -m venv .venv-limo
-.venv-limo/bin/python -m pip install ./limo_t35-0.1.0-py3-none-any.whl
-.venv-limo/bin/limo-t35 --check
-.venv-limo/bin/limo-t35 --no-browser
+tar -xzf limo-orin_nx-v0.1.0.tar.gz
+cd limo-orin_nx-v0.1.0/ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select ornith_nav_ros2
+source install/setup.bash
+ros2 run ornith_nav_ros2 nav_node
 ```
 
-在瀏覽器開啟 `http://127.0.0.1:8765/`，先點一個房間試走。地圖和車輛運動由瀏覽器模擬，可單獨使用。要接 NX、啟用語音辨識或從手機錄音，再依手冊設定 ROS 2、模型與 HTTPS。 [部署手冊](docs/DEPLOYMENT.md)
+啟動前先準備可在 `127.0.0.1:8080` 提供 `POST /completion` 的本機模型服務。T35 維持預設 `ornith` 協定，兩端須能透過 ROS 2 DDS 互相發現。 [完整部署步驟、topic 與參數](orin-nx/README.md)
 
-本分支也收錄 [Orin NX 的 ROS 2 規劃端與部署方法](orin-nx/README.md)。
+## 維護這個分支
 
-## 專案怎麼接在一起
-
-| 畫面操作 | 系統處理 |
-|---|---|
-| 點地圖、確認或更新任務 | JavaScript 建立路段並模擬車輛移動、轉向和電梯進度。行駛中更新任務時，驗證候選路線後依路段狀態交接。 [導航邏輯](docs/NAVIGATION_LOGIC.md) |
-| 送出文字規劃 | Python 服務以 ROS 2 `std_msgs/msg/String` 送到 `/ornith/nav/request`，從 `/ornith/nav/response` 取得順序。 [NX 實測](docs/RELEASE_0.1.0.md#nx-實機文字規劃) |
-| 用語音選目的地 | sherpa-onnx 偵測喚醒詞，Breeze ASR 25 搭配 OpenVINO 辨識地點，規劃後等待使用者確認。 [語音確認與取消](docs/KWS_DIALOG_LIFECYCLE.md) |
-
-Python 套件與網頁原始碼都在 [src/limo_t35](src/limo_t35)。`main` 放 T35，[`limo-nuc-v0.0.0`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-nuc-v0.0.0) 預留給第二個專案。 [建置與發行](docs/DEPLOYMENT.md#開發與發行)
+從 Git 分支開發時，工作區位於 `orin-nx/ros2_ws`。發行時先更新 ROS 套件版本，再從本分支已驗證的提交推送 `limo-orin_nx-v*` 標籤。GitHub Actions 會從標籤封裝 NX 目錄，檢查版本與 Python 語法，並發布含 SHA-256 的壓縮檔。 [發行流程](.github/workflows/release-orin-nx.yml)
