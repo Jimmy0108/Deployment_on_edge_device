@@ -1,10 +1,16 @@
-# LIMO T35｜從一句話到一條路線
+# Deployment on Edge Device｜LIMO 部署總覽
 
-你可以在地圖上點選目的地，也可以輸入「我要先去藥局，再去檢驗中心」。座艙會把 NX 回傳的順序顯示在地圖旁，等你確認後才開始模擬導航。跨樓時，畫面會先顯示電梯預估等候，到電梯口後再開始倒數。
+這個專案把院內導航座艙和邊緣規劃服務接在一起。T35 負責操作畫面、文字與語音輸入，以及跨樓導航模擬。Orin NX 透過 ROS 2 接收文字，回傳建議拜訪順序，座艙等使用者確認才開始導航。
 
 [快速安裝 T35](#在-ubuntu-跑起來) · [Orin NX 規劃端](#專案分支與版本) · [部署與語音設定](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
 
 ![LIMO T35 座艙首頁，左側是車況與 3D 車體，右側是樓層地圖](docs/evidence/operation/cockpit.png)
+
+## 目前的整合成果
+
+- **座艙操作**可以直接點 B1、1F、2F 地圖選房間，也可輸入文字或用「小蔣」喚醒。跨樓導航會顯示預估等候和電梯倒數。
+- **T35 與 NX 已連通**。實測「我要先去藥局，再去檢驗中心」收到相同順序，三次無快取的本機 API 往返約 **549–819 ms**。 [測試數據與計時範圍](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
+- **兩端可分開部署**。T35 提供 Python wheel，Orin NX 提供 ROS 2 Jazzy 原始碼封裝。各分支的用途和下載入口列在頁尾。 [前往分支與版本](#專案分支與版本)
 
 ## 在畫面上怎麼操作
 
@@ -68,7 +74,7 @@ python3 -m venv .venv-limo
 | 裝置 | 用途與取得方式 | 版本狀態 |
 |---|---|---|
 | **T35** | 車機座艙、語音輸入與導航模擬。Python 與網頁原始碼在 [main 的 src/limo_t35](src/limo_t35)。 | [v0.1.0 GitHub Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 提供 wheel 與 SHA-256 校驗檔。 |
-| **Orin NX** | 接收 T35 的 ROS 2 文字規劃請求，請本機 LLM 排出站點順序。Jazzy 套件位於 [`limo-orin_nx-v0.1.0` 分支](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-orin_nx-v0.1.0)。 | 目前從分支取得原始碼，依 [NX 部署手冊](https://github.com/Jimmy0108/Deployment_on_edge_device/blob/limo-orin_nx-v0.1.0/orin-nx/README.md) 用 `colcon build` 建置。GitHub Release 尚未發布。 |
+| **Orin NX** | 接收 T35 的 ROS 2 文字規劃請求並回傳站點順序。上線套件、NX 資料整理摘要和操作說明見 [Orin NX 分支首頁](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-orin_nx-v0.1.0#readme)。 | [v0.1.0 GitHub Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) 提供原始碼封裝和 SHA-256 校驗檔。解壓後用 `colcon build` 建置。 |
 | **NUC** | [`limo-nuc-v0.0.0`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-nuc-v0.0.0) 為預留分支。 | 等待專案內容。 |
 
 T35 與 Orin NX 的連線已實測。先在 NX 啟動規劃節點，再從 T35 網頁送出「我要先去藥局，再去檢驗中心」，即可核對兩站順序和往返時間。 [T35 建置與發行](docs/DEPLOYMENT.md#開發與發行)
