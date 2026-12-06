@@ -4,6 +4,8 @@
 
 ## ROS 2 與 NX
 
+首次同時部署兩端時，請先依照[雙機 Quick Start](QUICK_START_DUAL_DEVICE.md)完成模型、ROS 2 和文字驗收。
+
 Ubuntu 22.04 可搭配 Humble 和系統 Python 3.10，Ubuntu 24.04 可搭配 Jazzy 和系統 Python 3.12。ROS 2 需使用相同 Ubuntu 的系統 Python 並讀取 apt 安裝的 ROS 2 套件。Humble 的部署範例如下。
 
 ```bash

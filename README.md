@@ -2,7 +2,7 @@
 
 這個專案把院內導航座艙和邊緣規劃服務接在一起。T35 負責操作畫面、文字與語音輸入，以及跨樓導航模擬。Orin NX 透過 ROS 2 接收文字，回傳建議拜訪順序，座艙等使用者確認才開始導航。
 
-[快速安裝 T35](#在-ubuntu-跑起來) · [Orin NX 規劃端](#專案分支與版本) · [部署與語音設定](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
+[快速安裝 T35](#在-ubuntu-跑起來) · [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) · [Orin NX 規劃端](#專案分支與版本) · [部署與語音設定](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
 
 ![LIMO T35 座艙首頁，左側是車況與 3D 車體，右側是樓層地圖](docs/evidence/operation/cockpit.png)
 
