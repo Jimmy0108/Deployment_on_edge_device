@@ -2,7 +2,7 @@
 
 在 T35 輸入「我要先去藥局，再去檢驗中心」後，NX 用本機模型整理站點順序，再透過 ROS 2 回傳給座艙。這個分支保存 NX 上實際使用的整合程式與建置方式。
 
-[下載 NX v0.1.0](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) · [Jazzy 部署與驗證](orin-nx/README.md) · [回 repo 總覽](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/main#readme)
+[下載 NX v0.1.0](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) · [Jazzy 部署與驗證](orin-nx/README.md) · [雙機 Quick Start](https://github.com/Jimmy0108/Deployment_on_edge_device/blob/main/docs/QUICK_START_DUAL_DEVICE.md) · [回 repo 總覽](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/main#readme)
 
 ## NX 整理內容
 
