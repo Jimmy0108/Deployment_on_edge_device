@@ -1,10 +1,49 @@
-# Deployment on Edge Device
+# LIMO T35｜從一句話到一條路線
 
-LIMO T35 是 Python 與原生 JavaScript 的車機模擬介面。可從 B1、1F、2F 選擇地點，觀察車標轉向、跨樓與電梯等待。文字規劃透過 ROS 2，喚醒使用 sherpa-onnx，語音轉文字使用 Breeze ASR 25 和 OpenVINO。
+你可以在地圖上點選目的地，也可以輸入「我要先去藥局，再去檢驗中心」。座艙會把 NX 回傳的順序顯示在地圖旁，等你確認後才開始模擬導航。跨樓時，畫面會先顯示電梯預估等候，到電梯口後再開始倒數。
 
-## 安裝固定版本
+[快速安裝](#在-ubuntu-跑起來) · [下載可安裝版本](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) · [部署 NX 與語音](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
 
-在 Ubuntu 安裝 `python3` 和 `python3-venv`。從 [limo-t35-v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 下載 wheel 和 SHA256SUMS，再於下載目錄執行下列命令。
+![LIMO T35 座艙首頁，左側是車況與 3D 車體，右側是樓層地圖](docs/evidence/operation/cockpit.png)
+
+## 在畫面上怎麼操作
+
+### 1. 先選想去的地方
+
+點 **文字規劃**，輸入一句話，或從輸入框下方的樓層清單點選地點。也可以點 **開始錄音**，先看辨識文字，再決定要不要修改。右圖是 390 px 窄螢幕下的畫面。
+
+<p><img src="docs/evidence/operation/text-and-voice-input.png" alt="桌面版文字規劃窗口，含文字輸入、錄音與樓層地點清單" width="68%"> <img src="docs/evidence/operation/mobile-planner.png" alt="窄螢幕下的文字規劃窗口" width="21%"></p>
+
+### 2. 看清楚順序，再開始導航
+
+按 **送出規劃**，NX 會透過 ROS 2 回傳拜訪順序。下圖是實際 NX 回覆，依序去 **藥局 → 檢驗中心**。畫面同時顯示站點和往返耗時，確認無誤後按 **確認並開始導航**。
+
+![實際 NX 回覆的兩站路線，畫面顯示順序與 ROS 2 往返時間](docs/evidence/operation/nx-route-confirmation.png)
+
+### 3. 跨樓時，留意電梯倒數
+
+也可以直接從 **B1、1F 或 2F** 地圖點房間。下圖以從 1F 前往 B1 後勤收發站為例。左圖是出發前的預估等候，右圖是模擬車到電梯口後的倒數。
+
+<p><img src="docs/evidence/operation/b1-route-preview.png" alt="選擇 B1 後勤收發站，顯示跨樓路線和預估等候時間" width="48%"> <img src="docs/evidence/operation/elevator-wait.png" alt="模擬車在 1F 電梯口等待，畫面顯示剩餘秒數" width="48%"></p>
+
+### 4. 手不方便操作時，說「小蔣」
+
+啟用語音喚醒並允許麥克風後，說「小蔣」。聽到提示後再說目的地，座艙會唸出站點順序。回答「正確」才會開始模擬導航，回答「重新輸入」可重說。下圖來自瀏覽器回歸測試，音訊及辨識回覆使用測試資料。 [語音設定](docs/VOICE_NAVIGATION.md) · [喚醒參數](docs/KWS_PARAMETERS.md)
+
+<p><img src="docs/evidence/v0.1.0/02-awake-text-input.png" alt="喚醒後開啟文字規劃，提示說出導航地點" width="48%"> <img src="docs/evidence/v0.1.0/03-route-awaits-confirmation.png" alt="兩站路線已顯示，等待使用者語音確認" width="48%"></p>
+
+<details>
+<summary>看看 Android Auto 連線畫面</summary>
+
+從底部選單開啟 **Android Auto**，可查看手機與 DHU 連線狀態。DHU 由 Android SDK 另外安裝。 [DHU 安裝說明](docs/VOICE_DHU_INSTALL_LOG.md)
+
+![座艙的 Android Auto 與 DHU 連線面板](docs/evidence/operation/android-auto.png)
+
+</details>
+
+## 在 Ubuntu 跑起來
+
+準備 Python 3.10 以上及 `python3-venv`。從 [T35 v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 下載 wheel 和 `SHA256SUMS`，再到下載目錄執行以下指令。
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -14,46 +53,14 @@ python3 -m venv .venv-limo
 .venv-limo/bin/limo-t35 --no-browser
 ```
 
-開啟 `http://127.0.0.1:8765/`。Python 3.10 是安裝下限。地圖與導航模擬可獨立運行。語音模型、NX 和 Android Auto DHU 是部署時選用的外部元件。
+在瀏覽器開啟 `http://127.0.0.1:8765/`，先點一個房間試走。地圖和車輛運動由瀏覽器模擬，可單獨使用。要接 NX、啟用語音辨識或從手機錄音，再依手冊設定 ROS 2、模型與 HTTPS。 [部署手冊](docs/DEPLOYMENT.md)
 
-## ROS 2 與 NX
+## 專案怎麼接在一起
 
-Ubuntu 22.04 可搭配 Humble 和系統 Python 3.10，Ubuntu 24.04 可搭配 Jazzy 和系統 Python 3.12。ROS 2 需使用相同 Ubuntu 的系統 Python 並讀取 apt 安裝的 ROS 2 套件。Humble 的部署範例如下。
+| 畫面操作 | 系統處理 |
+|---|---|
+| 點地圖、確認或更新任務 | JavaScript 建立路段並模擬車輛移動、轉向和電梯進度。行駛中更新任務時，驗證候選路線後依路段狀態交接。 [導航邏輯](docs/NAVIGATION_LOGIC.md) |
+| 送出文字規劃 | Python 服務以 ROS 2 `std_msgs/msg/String` 送到 `/ornith/nav/request`，從 `/ornith/nav/response` 取得順序。 [NX 實測](docs/RELEASE_0.1.0.md#nx-實機文字規劃) |
+| 用語音選目的地 | sherpa-onnx 偵測喚醒詞，Breeze ASR 25 搭配 OpenVINO 辨識地點，規劃後等待使用者確認。 [語音確認與取消](docs/KWS_DIALOG_LIFECYCLE.md) |
 
-```bash
-source /opt/ros/humble/setup.bash
-/usr/bin/python3 -m venv --system-site-packages .venv-limo-ros
-.venv-limo-ros/bin/python -m pip install ./limo_t35-0.1.0-py3-none-any.whl
-.venv-limo-ros/bin/python -c 'import rclpy; from std_msgs.msg import String'
-.venv-limo-ros/bin/limo-t35 --no-browser
-```
-
-預設以 `std_msgs/msg/String` 在 `/ornith/nav/request` 發送文字，從 `/ornith/nav/response` 接收含 `places` 的 JSON。和 NX 核對 ROS_DOMAIN_ID、QoS、網路 discovery 和 RMW 實作。已有相同文字的結果時可沿用回覆，介面分別顯示瀏覽器端到端與 ROS 2 往返。對端支援 JSON request ID 時可選 `--ros-protocol correlated`。 [Humble 安裝](https://docs.ros.org/en/humble/Installation.html) · [Jazzy 安裝](https://docs.ros.org/en/jazzy/Installation.html)
-
-## 語音、區網與 DHU
-
-取得相同版本的 repo 以使用 requirements 和安裝腳本。下列步驟將依賴和模型放在 XDG 使用者資料目錄，也可直接把已匯出的 Breeze 模型放到相同位置。
-
-```bash
-limo_data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/limo-t35"
-mkdir -p "$limo_data_dir"
-python3 -m venv "$limo_data_dir/.venv-asr"
-"$limo_data_dir/.venv-asr/bin/python" -m pip install -r requirements-asr.txt
-bash setup_kws.sh
-PYTHONPATH=src "$limo_data_dir/.venv-asr/bin/python" -m limo_t35.export_breeze_asr \
-  --output "$limo_data_dir/models/breeze-asr-25-int8"
-```
-
-點「啟用『小蔣』喚醒」並授權麥克風。OpenVINO 預設使用 GPU，可指定 `--asr-device CPU`。也可用 `--asr-python`、`--kws-model`、`--asr-model` 指定外部路徑。區網錄音需使用受信任 HTTPS，請依新機器的 IP 配置憑證。DHU 由 Android SDK 安裝，可用 `--android-auto-dhu` 指定。 [語音與區網 HTTPS](docs/VOICE_NAVIGATION.md) · [區網安全](docs/EDGE_SECURITY.md) · [KWS 參數](docs/KWS_PARAMETERS.md) · [DHU 安裝](docs/VOICE_DHU_INSTALL_LOG.md)
-
-## 開發與發行
-
-來源位於 `src/limo_t35`。舊版操作記錄中的 `bash start.sh` 在套件版改用 `limo-t35`。
-
-```bash
-python3 -m venv .venv-build
-.venv-build/bin/python -m pip install build
-.venv-build/bin/python -m build --wheel
-```
-
-更新 pyproject.toml 版本後以一致的 `limo-t35-v*` tag 發行。GitHub Actions 從標籤重建 wheel，驗證安裝並上傳 wheel 和 SHA-256 校驗檔。第二個專案預留分支 `limo-nuc-v0.0.0`，各自維護提交與發行標籤。 [修正與驗證](docs/RELEASE_0.1.0.md) · [發行流程](.github/workflows/release.yml)
+Python 套件與網頁原始碼都在 [src/limo_t35](src/limo_t35)。`main` 放 T35，[`limo-nuc-v0.0.0`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-nuc-v0.0.0) 預留給第二個專案。 [建置與發行](docs/DEPLOYMENT.md#開發與發行)
