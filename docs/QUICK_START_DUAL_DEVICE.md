@@ -2,6 +2,8 @@
 
 以已發行的 v0.1.0 為準。A 是操作座艙，B 是文字規劃端。先在 B 啟動模型和 ROS 2 節點，確認 B 能回覆地點，再到 A 驗證網頁。若只想看地圖和流程，可先在 A 單獨啟動座艙。 [T35 快速安裝](../README.md#在-ubuntu-跑起來)
 
+第一次部署、需要停止服務或逐層診斷時，請參考[第三方部署、啟動與驗收手冊](THIRD_PARTY_DEPLOYMENT.md)。
+
 | 裝置 | 已實測環境 | 下載 |
 | --- | --- | --- |
 | A · ADLINK T35 | Ubuntu 22.04 · x86-64 · Python 3.10 · ROS 2 Humble | [T35 wheel 與 SHA256SUMS](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) |

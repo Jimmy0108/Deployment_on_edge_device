@@ -2,7 +2,7 @@
 
 這個專案把院內導航座艙和邊緣規劃服務接在一起。T35 負責操作畫面、文字與語音輸入，以及跨樓導航模擬。Orin NX 透過 ROS 2 接收文字，回傳建議拜訪順序，座艙等使用者確認才開始導航。
 
-[快速安裝 T35](#在-ubuntu-跑起來) · [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) · [Orin NX 規劃端](#專案分支與版本) · [部署與語音設定](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
+[快速安裝 T35](#在-ubuntu-跑起來) · [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) · [第三方部署與驗收手冊](docs/THIRD_PARTY_DEPLOYMENT.md) · [Orin NX 規劃端](#專案分支與版本) · [部署與語音設定](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
 
 ![LIMO T35 座艙首頁，左側是車況與 3D 車體，右側是樓層地圖](docs/evidence/operation/cockpit.png)
 
@@ -48,6 +48,8 @@
 </details>
 
 ## 在 Ubuntu 跑起來
+
+首次部署可先讀[第三方部署、啟動與驗收手冊](docs/THIRD_PARTY_DEPLOYMENT.md)，其中整理了單機／雙機模式、外部依賴、停止方式和逐層驗收。
 
 準備 Python 3.10 以上及 `python3-venv`。從 [T35 v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 下載 wheel 和 `SHA256SUMS`，再到下載目錄執行以下指令。
 
