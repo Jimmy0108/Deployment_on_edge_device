@@ -1,82 +1,124 @@
-# Deployment on Edge Device｜LIMO 部署總覽
+# LIMO 雙設備部署與導航座艙
 
-這個專案把院內導航座艙和邊緣規劃服務接在一起。T35 負責操作畫面、文字與語音輸入，以及跨樓導航模擬。Orin NX 透過 ROS 2 接收文字，回傳建議拜訪順序，座艙等使用者確認才開始導航。
+T35 提供醫院導航座艙與語音介面；Orin NX 透過 ROS 2 接收文字，使用本機 LLM 整理站點順序。使用者確認後，T35 才開始**瀏覽器中的導航模擬**。
 
-[快速安裝 T35](#在-ubuntu-跑起來) · [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) · [第三方部署與驗收手冊](docs/THIRD_PARTY_DEPLOYMENT.md) · [Orin NX 規劃端](#專案分支與版本) · [部署與語音設定](docs/DEPLOYMENT.md) · [查看實測數據](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
+![LIMO T35 座艙首頁，包含車況、3D 車體與樓層地圖](docs/evidence/operation/cockpit.png)
 
-![LIMO T35 座艙首頁，左側是車況與 3D 車體，右側是樓層地圖](docs/evidence/operation/cockpit.png)
+> **目前範圍：**T35 地圖移動、路段交接和電梯等待為瀏覽器模擬；NX 文字規劃已做雙機測試。這不是實車 Nav2、碰撞避免或功能安全驗收。
 
-## 目前的整合成果
+## 先看你要跑哪一種
 
-- **座艙操作**可以直接點 B1、1F、2F 地圖選房間，也可輸入文字或用「小蔣」喚醒。跨樓導航會顯示預估等候和電梯倒數。
-- **T35 與 NX 已連通**。實測「我要先去藥局，再去檢驗中心」收到相同順序，三次無快取的本機 API 往返約 **549–819 ms**。 [測試數據與計時範圍](docs/RELEASE_0.1.0.md#nx-實機文字規劃)
-- **兩端可分開部署**。T35 提供 Python wheel，Orin NX 提供 ROS 2 Jazzy 原始碼封裝。各分支的用途和下載入口列在頁尾。 [前往分支與版本](#專案分支與版本)
+| 模式 | 需要的設備 | 能做什麼 | 開始方式 |
+|---|---|---|---|
+| **T35 單機模擬** | T35／Ubuntu／Python | 瀏覽樓層地圖、選地點、預覽並模擬導航 | 依下方「快速啟動 T35」 |
+| **雙機文字規劃** | A：T35 + ROS 2 Humble；B：Orin NX + ROS 2 Jazzy、llama.cpp 和模型 | T35 送出文字，NX 回傳站點順序，使用者確認後在地圖模擬 | [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) |
+| **語音輸入** | T35 + KWS/ASR 套件與模型；使用 NX 做文字規劃時也需要 B 電腦；其他裝置錄音需信任 HTTPS | 喚醒、語音轉文字、地點確認；可接雙機文字規劃 | [語音部署與操作](docs/VOICE_NAVIGATION.md) |
 
-## 在畫面上怎麼操作
+**部署前要知道：**GitHub Release 不含 NX 的 LLM 權重與 `llama-server` 執行檔。指定模型權重目前需向有權限的持有人取得，並核對文件列出的 SHA-256。語音模型及 TLS 憑證也需在部署裝置另行準備。[外部依賴與完整驗收清單](docs/THIRD_PARTY_DEPLOYMENT.md#發行檔與外部依賴)
 
-### 1. 先選想去的地方
+**已記錄的基準環境：**T35 為 Ubuntu 22.04／x86-64／ROS 2 Humble；Orin NX 為 Ubuntu 24.04／aarch64／ROS 2 Jazzy。其他 Ubuntu 版本及硬體組合尚未在此 repo 的驗收紀錄中確認。
 
-點 **文字規劃**，輸入一句話，或從輸入框下方的樓層清單點選地點。也可以點 **開始錄音**，先看辨識文字，再決定要不要修改。右圖是 390 px 窄螢幕下的畫面。
+## 快速啟動 T35
 
-<p><img src="docs/evidence/operation/text-and-voice-input.png" alt="桌面版文字規劃窗口，含文字輸入、錄音與樓層地點清單" width="68%"> <img src="docs/evidence/operation/mobile-planner.png" alt="窄螢幕下的文字規劃窗口" width="21%"></p>
+從 [T35 v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 下載 wheel 和 `SHA256SUMS`，在下載目錄執行：
 
-### 2. 看清楚順序，再開始導航
+```bash
+sha256sum -c SHA256SUMS
+python3 -m venv .venv-limo
+.venv-limo/bin/python -m pip install --no-index ./limo_t35-0.1.0-py3-none-any.whl
+.venv-limo/bin/limo-t35 --check
+.venv-limo/bin/limo-t35 --no-browser
+```
 
-按 **送出規劃**，NX 會透過 ROS 2 回傳拜訪順序。下圖是實際 NX 回覆，依序去 **藥局 → 檢驗中心**。畫面同時顯示站點和往返耗時，確認無誤後按 **確認並開始導航**。
+在同一台電腦開啟 <http://127.0.0.1:8765/>，點選地圖上的地點並查看模擬路線。終端機按 `Ctrl+C` 可停止服務。
 
-![實際 NX 回覆的兩站路線，畫面顯示順序與 ROS 2 往返時間](docs/evidence/operation/nx-route-confirmation.png)
+這是**單機地圖模擬**。要連接 NX 文字規劃，T35 需使用能讀取系統 ROS 2 套件的 venv，並設定 DDS 網路；請依 [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) 操作，勿直接沿用上面的單機指令。
 
-### 3. 跨樓時，留意電梯倒數
+## 功能速覽
 
-也可以直接從 **B1、1F 或 2F** 地圖點房間。下圖以從 1F 前往 B1 後勤收發站為例。左圖是出發前的預估等候，右圖是模擬車到電梯口後的倒數。
+- **樓層地圖：**可在 B1、1F、2F 選擇房間並預覽跨樓路線；電梯等候時間及倒數目前是模擬顯示。
+- **動態路線交接：**行駛中更新任務時，先驗證候選路線，再依目前模擬路段狀態決定交接時機。[路段交接邏輯](docs/NAVIGATION_LOGIC.md)
+- **語音與 KWS：**支援喚醒後輸入地點、顯示順序並等待使用者確認；回歸測試截圖使用測試音訊及辨識回覆。[語音流程](docs/KWS_DIALOG_LIFECYCLE.md)
+- **Android Auto：**介面提供手機／DHU 連線狀態面板；DHU 需另從 Android SDK 安裝。[DHU 安裝記錄](docs/VOICE_DHU_INSTALL_LOG.md)
 
-<p><img src="docs/evidence/operation/b1-route-preview.png" alt="選擇 B1 後勤收發站，顯示跨樓路線和預估等候時間" width="48%"> <img src="docs/evidence/operation/elevator-wait.png" alt="模擬車在 1F 電梯口等待，畫面顯示剩餘秒數" width="48%"></p>
+## 操作預覽
 
-### 4. 手不方便操作時，說「小蔣」
+### 輸入地點並確認規劃
 
-啟用語音喚醒並允許麥克風後，說「小蔣」。聽到提示後再說目的地，座艙會唸出站點順序。回答「正確」才會開始模擬導航，回答「重新輸入」可重說。下圖來自瀏覽器回歸測試，音訊及辨識回覆使用測試資料。 [語音設定](docs/VOICE_NAVIGATION.md) · [喚醒參數](docs/KWS_PARAMETERS.md)
+可輸入文字、從地點清單選取，或開始錄音查看辨識結果。規劃回覆後會先顯示路線，需由使用者確認才開始模擬。
 
-<p><img src="docs/evidence/v0.1.0/02-awake-text-input.png" alt="喚醒後開啟文字規劃，提示說出導航地點" width="48%"> <img src="docs/evidence/v0.1.0/03-route-awaits-confirmation.png" alt="兩站路線已顯示，等待使用者語音確認" width="48%"></p>
+<p><img src="docs/evidence/operation/text-and-voice-input.png" alt="桌面版文字規劃窗口，含文字輸入、錄音與地點清單" width="68%"> <img src="docs/evidence/operation/mobile-planner.png" alt="窄螢幕下的文字規劃窗口" width="21%"></p>
+
+實際 NX 回覆範例：藥局 → 檢驗中心。往返時間顯示在確認畫面；數據和計時邊界見[量測紀錄](docs/RELEASE_0.1.0.md#nx-實機文字規劃)。
+
+![NX 回傳的兩站順序和使用者確認按鈕](docs/evidence/operation/nx-route-confirmation.png)
+
+### 跨樓導航與電梯等待
+
+跨樓路線會顯示預估等候和模擬倒數。這是介面中的模擬時間，不代表實際電梯服務連線。
+
+<p><img src="docs/evidence/operation/b1-route-preview.png" alt="跨樓路線預覽和預估電梯等候時間" width="48%"> <img src="docs/evidence/operation/elevator-wait.png" alt="模擬電梯等待時的剩餘秒數" width="48%"></p>
+
+### 語音喚醒流程
+
+下圖來自瀏覽器回歸測試，語音辨識與回覆使用測試資料；實際語音部署方式見[語音文件](docs/VOICE_NAVIGATION.md)。
+
+<p><img src="docs/evidence/v0.1.0/02-awake-text-input.png" alt="喚醒後等待使用者說出導航地點" width="48%"> <img src="docs/evidence/v0.1.0/03-route-awaits-confirmation.png" alt="語音規劃結果等待使用者確認" width="48%"></p>
 
 <details>
-<summary>看看 Android Auto 連線畫面</summary>
-
-從底部選單開啟 **Android Auto**，可查看手機與 DHU 連線狀態。DHU 由 Android SDK 另外安裝。 [DHU 安裝說明](docs/VOICE_DHU_INSTALL_LOG.md)
+<summary>查看 Android Auto／DHU 面板</summary>
 
 ![座艙的 Android Auto 與 DHU 連線面板](docs/evidence/operation/android-auto.png)
 
 </details>
 
-## 在 Ubuntu 跑起來
+## 雙機如何合作
 
-首次部署可先讀[第三方部署、啟動與驗收手冊](docs/THIRD_PARTY_DEPLOYMENT.md)，其中整理了單機／雙機模式、外部依賴、停止方式和逐層驗收。
-
-準備 Python 3.10 以上及 `python3-venv`。從 [T35 v0.1.0 Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 下載 wheel 和 `SHA256SUMS`，再到下載目錄執行以下指令。
-
-```bash
-sha256sum -c SHA256SUMS
-python3 -m venv .venv-limo
-.venv-limo/bin/python -m pip install ./limo_t35-0.1.0-py3-none-any.whl
-.venv-limo/bin/limo-t35 --check
-.venv-limo/bin/limo-t35 --no-browser
+```text
+A · T35 座艙                         B · Orin NX
+使用者輸入文字                       ROS 2 Jazzy nav_node
+       │                                      │
+       └── ROS 2 /ornith/nav/request ────────►│
+                                              ├── llama-server + 外部模型
+       ◄── ROS 2 /ornith/nav/response ────────┘
+顯示順序 → 使用者確認 → 瀏覽器導航模擬
 ```
 
-在瀏覽器開啟 `http://127.0.0.1:8765/`，先點一個房間試走。地圖和車輛運動由瀏覽器模擬，可單獨使用。要接 NX、啟用語音辨識或從手機錄音，再依手冊設定 ROS 2、模型與 HTTPS。 [部署手冊](docs/DEPLOYMENT.md)
+此圖描述目前已記錄的文字規劃路徑。詳細的環境、模型校驗、建置指令、逐步驗收與故障排查見[雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md)及[第三方部署手冊](docs/THIRD_PARTY_DEPLOYMENT.md)。
 
-## 專案怎麼接在一起
+## 技術與驗證摘要
 
-| 畫面操作 | 系統處理 |
+| 部分 | 使用技術／目前驗證 |
 |---|---|
-| 點地圖、確認或更新任務 | JavaScript 建立路段並模擬車輛移動、轉向和電梯進度。行駛中更新任務時，驗證候選路線後依路段狀態交接。 [導航邏輯](docs/NAVIGATION_LOGIC.md) |
-| 送出文字規劃 | Python 服務以 ROS 2 `std_msgs/msg/String` 送到 `/ornith/nav/request`，從 `/ornith/nav/response` 取得順序。 [NX 實測](docs/RELEASE_0.1.0.md#nx-實機文字規劃) |
-| 用語音選目的地 | sherpa-onnx 偵測喚醒詞，Breeze ASR 25 搭配 OpenVINO 辨識地點，規劃後等待使用者確認。 [語音確認與取消](docs/KWS_DIALOG_LIFECYCLE.md) |
+| T35 座艙 | Python HTTP 服務、HTML/CSS/JavaScript、Three.js；Release 提供 Python wheel。 |
+| NX 規劃端 | ROS 2 Jazzy Python package、`std_msgs/msg/String`、本機 llama.cpp HTTP completion。 |
+| 跨機通訊 | T35 ROS 2 Humble 與 NX Jazzy，使用 `/ornith/nav/request` 和 `/ornith/nav/response`。 |
+| 效能 | 已記錄三次無 T35 回覆快取的雙機文字規劃結果；樣本少，不能代表長期效能分布。[原始數據與測量範圍](docs/RELEASE_0.1.0.md#nx-實機文字規劃) |
+| 未宣稱 | 真實機器人 Nav2、動態避障、電梯硬體整合及安全認證未由本 README 所列測試驗收。 |
 
-## 專案分支與版本
+## 分支與 Release
 
-| 裝置 | 用途與取得方式 | 版本狀態 |
+| 分支 | 用途 | 目前狀態 |
 |---|---|---|
-| **T35** | 車機座艙、語音輸入與導航模擬。Python 與網頁原始碼在 [main 的 src/limo_t35](src/limo_t35)。 | [v0.1.0 GitHub Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-t35-v0.1.0) 提供 wheel 與 SHA-256 校驗檔。 |
-| **Orin NX** | 接收 T35 的 ROS 2 文字規劃請求並回傳站點順序。上線套件、NX 資料整理摘要和操作說明見 [Orin NX 分支首頁](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-orin_nx-v0.1.0#readme)。 | [v0.1.0 GitHub Release](https://github.com/Jimmy0108/Deployment_on_edge_device/releases/tag/limo-orin_nx-v0.1.0) 提供原始碼封裝和 SHA-256 校驗檔。解壓後用 `colcon build` 建置。 |
-| **NUC** | [`limo-nuc-v0.0.0`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-nuc-v0.0.0) 為預留分支。 | 等待專案內容。 |
+| [`main`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/main) | 專案總覽、T35 座艙、文件與 Release 導覽 | T35 v0.1.0 wheel 可下載。 |
+| [`limo-orin_nx-v0.1.0`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-orin_nx-v0.1.0) | Orin NX ROS 2 規劃端、部署手冊及 NX 資料整理 | v0.1.0 Release 提供 ROS 2 原始碼封裝；不含模型與 llama.cpp 執行檔。 |
+| [`limo-nuc-v0.0.0`](https://github.com/Jimmy0108/Deployment_on_edge_device/tree/limo-nuc-v0.0.0) | Intel NUC 預留分支 | 目前是佔位文件，尚無可部署系統。 |
 
-T35 與 Orin NX 的連線已實測。先在 NX 啟動規劃節點，再從 T35 網頁送出「我要先去藥局，再去檢驗中心」，即可核對兩站順序和往返時間。 [T35 建置與發行](docs/DEPLOYMENT.md#開發與發行)
+## 文件導覽
+
+| 想了解 | 文件 |
+|---|---|
+| 從新裝置安裝、啟動、停止和分層驗收 | [第三方部署手冊](docs/THIRD_PARTY_DEPLOYMENT.md) |
+| 兩台電腦完整部署順序、ROS 設定及模型雜湊 | [雙機 Quick Start](docs/QUICK_START_DUAL_DEVICE.md) |
+| ROS 2、語音、區網 HTTPS、Android Auto DHU | [T35 部署手冊](docs/DEPLOYMENT.md) |
+| 語音操作、KWS、ASR 和確認流程 | [語音導覽](docs/VOICE_NAVIGATION.md) · [KWS 參數](docs/KWS_PARAMETERS.md) |
+| 動態導航路段交接 | [導航邏輯](docs/NAVIGATION_LOGIC.md) |
+| 區網服務與資安設定 | [Edge Security](docs/EDGE_SECURITY.md) |
+| 已發布 v0.1.0 的測試與數據 | [修正與驗證紀錄](docs/RELEASE_0.1.0.md) |
+| 本 README 的編排原則與自查表 | [README 編排準則](docs/README_GUIDELINES.md) |
+
+## 維護、授權與求助
+
+此 repo 目前尚未提供 `LICENSE` 檔，程式碼的重用授權尚未明確；如需重用或散布，請先聯絡 repo 維護者確認。部署疑問可先參考上方文件；若要回報問題，請附設備型號、Ubuntu/ROS 版本、使用的 Release/tag、錯誤訊息及可重現步驟，並移除模型、憑證、Token 和個人資料。
+
+維護者：[Jimmy0108](https://github.com/Jimmy0108)。
